@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para o meu amor ❤️</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(135deg, #ffd6e0, #ff9eb5, #ffc3d1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .screen {
+      width: 100%;
+      height: 100%;
+      display: none;
+      position: absolute;
+      inset: 0;
+      padding: 24px;
+    }
+
+    .active {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      color: white;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 16px;
+    }
+
+    p {
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+
+    .btn {
+      margin-top: 22px;
+      border: none;
+      background: white;
+      color: #e64980;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    #gameScreen {
+      display: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #hud {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.2);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 1rem;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+
+    #instruction {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 40px);
+      max-width: 360px;
+      text-align: center;
+      color: white;
+      background: rgba(255,255,255,0.15);
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.95rem;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+
+    .heart {
+      position: absolute;
+      font-size: 2rem;
+      user-select: none;
+      animation: pulse 1s infinite;
+      transition: transform 0.15s ease;
+    }
+
+    .heart:active {
+      transform: scale(1.2);
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    #finalScreen {
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .final-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.14);
+      color: white;
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    .final-card h2 {
+      font-size: 1.9rem;
+      margin-bottom: 16px;
+    }
+
+    .message {
+      font-size: 1.08rem;
+      line-height: 1.9;
+      white-space: pre-line;
+    }
+
+    .floating {
+      position: absolute;
+      font-size: 1.4rem;
+      pointer-events: none;
+      animation: floatUp 3.5s linear forwards;
+      z-index: 5;
+    }
+
+    @keyframes floatUp {
+      from {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      to {
+        transform: translateY(-220px) scale(1.6);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="startScreen" class="screen active">
+    <div class="card">
+      <h1>Oi, meu amor ❤️</h1>
+      <p>
+        Fiz uma surpresa simples, mas com muito carinho.
+        Quero que você toque nos corações e descubra o que tem no final.
+      </p>
+      <button class="btn" onclick="startGame()">Começar</button>
+    </div>
+  </div>
+
+  <div id="gameScreen">
+    <div id="hud">Corações: <span id="score">0</span>/8</div>
+    <div id="instruction">Toque em todos os corações 💖</div>
+  </div>
+
+  <div id="finalScreen" class="screen">
+    <div class="final-card">
+      <h2>Para você ❤️</h2>
+      <div class="message" id="finalMessage"></div>
+    </div>
+  </div>
+
+  <script>
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const finalScreen = document.getElementById("finalScreen");
+    const scoreEl = document.getElementById("score");
+    const finalMessageEl = document.getElementById("finalMessage");
+
+    const totalHearts = 8;
+    let collected = 0;
+    let floatingInterval;
+
+    const finalText = `Meu amor,
+
+se você chegou até aqui, é porque conseguiu juntar todas as partes do meu coração.
+De certa forma, isso representa um pouco do que eu sinto por você.
+
+Desde que você entrou na minha vida,
+muita coisa mudou para mim.
+Você trouxe sentimentos que eu nunca tinha vivido antes,
+momentos que marcaram meu coração
+e uma vontade enorme de construir algo verdadeiro.
+
+Eu não penso em você apenas como alguém que eu amo hoje,
+eu penso em você como alguém que eu quero ao meu lado no futuro.
+
+Eu imagino nossa vida juntos,
+imagino os dias simples,
+as pequenas conquistas,
+as dificuldades que vamos enfrentar lado a lado
+e todas as histórias que ainda podemos criar.
+
+Mas acima de tudo,
+quero que você saiba de uma coisa muito importante:
+
+Eu estou aqui por você.
+
+Eu acredito em você,
+acredito na sua força
+e acredito no que podemos construir juntos.
+
+Tudo o que eu mais quero
+é que a gente possa viver nossa história de verdade,
+de forma livre, sincera
+e sem medo de ser feliz.
+
+Eu te amo.
+E continuo aqui,
+torcendo para que o nosso futuro
+comece de verdade.
+
+❤️`;
+
+    function startGame() {
+      startScreen.classList.remove("active");
+      startScreen.style.display = "none";
+      gameScreen.style.display = "block";
+      collected = 0;
+      scoreEl.textContent = collected;
+      createHearts();
+    }
+
+    function createHearts() {
+      for (let i = 0; i < totalHearts; i++) {
+        spawnHeart();
+      }
+    }
+
+    function spawnHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = "❤️";
+
+      const padding = 30;
+      const x = Math.random() * (window.innerWidth - 2 * padding) + padding;
+      const y = Math.random() * (window.innerHeight - 180) + 80;
+
+      heart.style.left = `${x}px`;
+      heart.style.top = `${y}px`;
+
+      heart.addEventListener("touchstart", collectHeart, { passive: true });
+      heart.addEventListener("click", collectHeart);
+
+      gameScreen.appendChild(heart);
+    }
+
+    function collectHeart(e) {
+      const heart = e.currentTarget;
+
+      if (!heart || heart.dataset.collected === "true") return;
+      heart.dataset.collected = "true";
+
+      heart.style.transform = "scale(1.4)";
+      heart.style.opacity = "0";
+
+      setTimeout(() => {
+        heart.remove();
+      }, 150);
+
+      collected++;
+      scoreEl.textContent = collected;
+
+      createMiniHeartBurst(
+        parseInt(heart.style.left),
+        parseInt(heart.style.top)
+      );
+
+      if (collected >= totalHearts) {
+        setTimeout(showFinalScreen, 500);
+      }
+    }
+
+    function showFinalScreen() {
+      gameScreen.style.display = "none";
+      finalScreen.classList.add("active");
+      typeText(finalText, finalMessageEl, 28);
+      startFloatingHearts();
+    }
+
+    function typeText(text, element, speed) {
+      element.innerHTML = "";
+      let i = 0;
+
+      function type() {
+        if (i < text.length) {
+          const char = text[i];
+          element.innerHTML += char === "\n" ? "<br>" : char;
+          i++;
+          setTimeout(type, speed);
+        }
+      }
+
+      type();
+    }
+
+    function createMiniHeartBurst(x, y) {
+      for (let i = 0; i < 4; i++) {
+        const mini = document.createElement("div");
+        mini.className = "floating";
+        mini.textContent = "💖";
+        mini.style.left = `${x + Math.random() * 20}px`;
+        mini.style.top = `${y + Math.random() * 20}px`;
+        document.body.appendChild(mini);
+
+        setTimeout(() => mini.remove(), 3500);
+      }
+    }
+
+    function startFloatingHearts() {
+      floatingInterval = setInterval(() => {
+        const heart = document.createElement("div");
+        heart.className = "floating";
+        heart.textContent = "❤️";
+        heart.style.left = `${Math.random() * window.innerWidth}px`;
+        heart.style.top = `${window.innerHeight - 20}px`;
+        document.body.appendChild(heart);
+
+        setTimeout(() => heart.remove(), 3500);
+      }, 250);
+    }
+  </script>
+</body>
+</html>
